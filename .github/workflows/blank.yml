@@ -1,0 +1,31 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.7'}
+      - run: gradle -p android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: {name: apk, path: android/app/build/outputs/apk/debug/*.apk}
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install platformio esptool==4.8.1
+      - run: |
+          cd firmware && pio run
+          mkdir out
+          BOOT=$HOME/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin
+          for e in cyd cyd2usb; do
+            B=.pio/build/$e
+            esptool.py --chip esp32 merge_bin -o out/$e-0x0.bin --flash_mode dio --flash_freq 40m --flash_size 4MB 0x1000 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 $BOOT 0x10000 $B/firmware.bin
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: firmware-bin, path: firmware/out/*.bin}
