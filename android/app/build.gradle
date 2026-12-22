@@ -1,0 +1,6 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'vn.hud.cyd'
+  compileSdk 34
+  defaultConfig { applicationId 'vn.hud.cyd'; minSdk 24; targetSdk 34; versionCode 3; versionName '0.3' }
+}
